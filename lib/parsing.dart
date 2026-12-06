@@ -5,3 +5,4 @@
 library;
 
 export 'src/parsing/parse_util.dart';
+export 'src/parsing/text.dart';

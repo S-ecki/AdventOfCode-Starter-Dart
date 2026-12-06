@@ -33,7 +33,7 @@ Sections:
 
 ## Reading the input
 
-`InputUtil`, available as `input` inside a day.
+`InputUtil`, available as `input` inside a day. `GenericDay` and `InputUtil` are also available on their own with `import 'package:aoc/runner.dart';`.
 
 | Tool | Returns |
 | --- | --- |
@@ -41,9 +41,20 @@ Sections:
 | `getPerLine()` | One string per line. |
 | `getParagraphLines()` | Groups of lines separated by blank lines, such as rules then updates. |
 | `getBy(pattern)` | The input split on `pattern`, such as `','`. |
+| `getInts()` | Every whole number in the input. See `extractInts` below. |
 | `perLineToCells(lines, splitChars, convert)` | A grid: each line split on `splitChars` (`''` for one cell per character) and converted. Pass the result to `Board(field: ...)`. |
 | `getPerWhitespace()` | Every word or number, splitting on any run of spaces, tabs or newlines. |
-| `InputUtil.fromMultiLineString(text)` | An `InputUtil` built from a string, for tests. |
+| `InputUtil.fromMultiLineString(text)` | An `InputUtil` built from a string, for tests. Its lines are split the same way as the input file. |
+
+The same parsing works on any string or list of lines, such as one line or one paragraph, as plain functions. These and `ParseUtil` are also available on their own with `import 'package:aoc/parsing.dart';`.
+
+| Tool | Returns |
+| --- | --- |
+| `splitLines(text)` | One string per line. Accepts `\r\n`; a final newline doesn't add an empty line. |
+| `splitParagraphs(lines)` | Groups of lines separated by blank lines. |
+| `splitWords(text)` | Every word, splitting on any run of whitespace. |
+| `extractInts(text)` | Every whole number, ignoring the text around them: `extractInts('p=0,4 v=3,-3')` is `[0, 4, 3, -3]`. Pass `negatives: false` when `-` is a separator, as in `3-7`. |
+| `splitCells(lines, separator, convert)` | A grid: each line split on `separator` (`''` for one cell per character) and converted. Pass the result to `Board(field: ...)`. |
 
 `ParseUtil`:
 
@@ -186,7 +197,6 @@ From `package:quiver`, via `package:aoc/aoc.dart`:
 
 Puzzle types from 2023 and 2024 that still need writing by hand:
 
-- Extracting every number from a line, such as `ints('x=12, y=-3')`.
 - A `Direction` type with turn left, turn right and reverse.
 - Board transpose, rotate and flip; a board that wraps around infinitely; a sparse board stored as a map.
 - Flood-fill regions with area, perimeter and number of sides.

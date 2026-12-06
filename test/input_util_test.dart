@@ -21,5 +21,19 @@ void main() {
       final blank = InputUtil.fromMultiLineString(' \n ');
       expect(blank.getPerWhitespace(), equals(<String>[]));
     });
+
+    test('reads example lines the same way as the input file', () {
+      final input = InputUtil.fromMultiLineString('a\r\n\nb\n');
+      expect(input.getPerLine(), ['a', '', 'b']);
+      expect(input.getParagraphLines(), [
+        ['a'],
+        ['b'],
+      ]);
+    });
+
+    test('extracts every number', () {
+      final input = InputUtil.fromMultiLineString('x=12, y=-3\n5');
+      expect(input.getInts(), [12, -3, 5]);
+    });
   });
 }

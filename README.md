@@ -83,8 +83,11 @@ Automatically reads the input files and provides different methods to parse it.
 
 - `.asString` to get the whole input as a single String
 - `.getPerLine()` splits on `\n` characters, returning a List with single lines as elements.
-- `.getPerWhitespace()` splits on `\s` and `\n`, essentially returning a List with all the single characters.
+- `.getPerWhitespace()` splits on any run of spaces, tabs and newlines, returning every word or number.
 - `.getBy(pattern)` lets you define your own split logic. It essentially calls Dart's native `.split(pattern)`
+- `.getInts()` returns every whole number in the input.
+
+The same parsing is available as plain functions, such as `splitLines` and `extractInts`, for use on a single line or paragraph. See [TOOLS.md](TOOLS.md) for the full list.
 
 ### Parse Util
 

@@ -4,7 +4,8 @@
 /// `import 'package:aoc/aoc.dart';`
 ///
 /// That brings in this package's helpers (`Board`, `InputUtil`,
-/// `ParseUtil`, `GenericDay` and the coordinate classes), the graph searches
+/// `ParseUtil`, `GenericDay`, the coordinate classes and parsing functions
+/// such as `extractInts`), the graph searches
 /// in package:fs_graphs, package:collection, and parts of package:quiver.
 /// See TOOLS.md for the full list.
 library;
