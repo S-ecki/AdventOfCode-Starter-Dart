@@ -15,7 +15,7 @@ Sections:
 - [Grids and boards](#grids-and-boards)
 - [Graphs and shortest paths](#graphs-and-shortest-paths)
 - [Lists, maps and strings](#lists-maps-and-strings)
-- [Known issues](#known-issues)
+- [Gotchas](#gotchas)
 - [Not available yet](#not-available-yet)
 
 ## Daily workflow
@@ -24,7 +24,7 @@ Sections:
 | --- | --- |
 | `dart run day_generator.dart <day>` | Creates `solutions/dayDD.dart` and `test/dayDD_test.dart`, adds the day to `solutions/index.dart`, and downloads your input to `input/aocDD.txt`. Change the `year` constant at the top each year. |
 | `getSessionToken()` | Asks for your adventofcode.com `session` cookie once and saves it in `.dart_tool/aoc/.session_token`. Delete that file when it expires. |
-| `GenericDay` | Base class for each day. Fill in `parseInput()`, `solvePart1()` and `solvePart2()`. Answers are `int`. |
+| `GenericDay` | Base class for each day. Fill in `parseInput()`, `solvePart1()` and `solvePart2()`. Answers are usually `int`; declare `String solvePart2()` for text answers like `co,de,ka,ta`. |
 | `GenericDay.input` | The day's `InputUtil`. |
 | `GenericDay.inputForTesting = '...'` | Replaces the input with the puzzle's example, for tests. |
 | `GenericDay.printSolutions()` | Solves both parts and prints each answer with how long it took. |
@@ -42,7 +42,7 @@ Sections:
 | `getParagraphLines()` | Groups of lines separated by blank lines, such as rules then updates. |
 | `getBy(pattern)` | The input split on `pattern`, such as `','`. |
 | `perLineToCells(lines, splitChars, convert)` | A grid: each line split on `splitChars` (`''` for one cell per character) and converted. Pass the result to `Board(field: ...)`. |
-| `getPerWhitespace()` | Meant to split on whitespace, but see [Known issues](#known-issues). |
+| `getPerWhitespace()` | Every word or number, splitting on any run of spaces, tabs or newlines. |
 | `InputUtil.fromMultiLineString(text)` | An `InputUtil` built from a string, for tests. |
 
 `ParseUtil`:
@@ -83,7 +83,7 @@ A rectangular grid stored as `board[row][col]`, with row 0 at the top. The size 
 
 | Tool | What it is |
 | --- | --- |
-| `AbsoluteCoordinate(row:, col:)` | A square on a board. `offsetTo(other)` gives the step to another square. `compareTo` sorts top to bottom (but see [Known issues](#known-issues)). |
+| `AbsoluteCoordinate(row:, col:)` | A square on a board. `offsetTo(other)` gives the step to another square. `compareTo` sorts top to bottom, then left to right. |
 | `OffsetCoordinate(row:, col:)` | A step or direction, such as `(-1, 0)` for up. `invert` reverses it; `absoluteFrom(square)` applies it. |
 | `OffsetOutboundTransition(from: square, to: direction)` | Something standing on a square facing a direction, like a guard. `moveBy(n, wrapWidth:, wrapHeight:)` walks it forward, optionally wrapping around the edges. |
 | `OffsetInboundTransition(from: direction, to: square)` | Arriving at a square from a direction. |
@@ -175,15 +175,10 @@ From `package:quiver`, via `package:aoc/aoc.dart`:
 | `isBlank(s)`, `isNotBlank(s)` | Whether a string is empty or only whitespace. |
 | `loop(s, from, to)`, `center(s, width, fill)` | Wrapping substrings, and centering. To reverse a string use `s.split('').reversed.join()`. |
 
-## Known issues
+## Gotchas
 
-These are documented in the code. Each needs a fix.
-
-- **`Board` on boards that aren't square:** `boardWidth` returns the number of rows and `boardHeight` the number of columns. Every method that uses them gets the wrong limits and some throw a `RangeError`: `isOnboard`, `containsPosition`, `adjacent`, `adjacentWhere`, `neighbours`, `neighboursWhere`, `forEach`, `positionsOf`, `positionsOfAll` and `copy`. Square boards are fine.
-- **`AbsoluteCoordinate.compareTo`:** squares in the same row always compare as `1`, so sorting within a row is wrong.
-- **`InputUtil.getPerWhitespace()`:** returns the whole input as one string. Use `input.asString.split(RegExp(r'\s+'))`.
-- **`InputUtil(day)` and `GenericDay`:** read `input/aocDD.txt` immediately, so tests fail with `PathNotFoundException` when the input file is missing, even if they set `inputForTesting`.
-- **Text answers:** `solvePart1` and `solvePart2` must return `int`, so puzzles with answers like `4,6,3,5` or `co,de,ka,ta` need a workaround.
+- **`isEmpty` in tests:** `package:aoc/aoc.dart` exports quiver's `isEmpty(String)`, and `package:test` has an `isEmpty` matcher. A test that imports both can't use `isEmpty` unprefixed; write `equals(<String>[])` or `hasLength(0)` instead, or `import 'package:aoc/aoc.dart' hide isEmpty;`.
+- **`sortedBy` with `int` keys:** write `sortedBy<num>(...)`, because `int` is `Comparable<num>` rather than `Comparable<int>`.
 
 ## Not available yet
 

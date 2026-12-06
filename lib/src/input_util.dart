@@ -5,13 +5,13 @@ import 'dart:io';
 /// Reads `input/aocDD.txt`, where `DD` is the two digit day number. Tests
 /// use [InputUtil.fromMultiLineString] with the example from the puzzle.
 class InputUtil {
-  /// Reads `input/aocDD.txt` for [day] straight away.
+  /// The input for [day], read from `input/aocDD.txt` the first time it is
+  /// used.
   ///
-  /// Known issue: this throws a `PathNotFoundException` when the file is
-  /// missing, even if a test is about to replace the input with an example.
-  InputUtil(int day)
-      : _inputAsString = _readInputDay(day),
-        _inputAsList = _readInputDayAsList(day);
+  /// Creating one never touches the file, so a test can replace the input
+  /// with an example even when the input file is missing. A missing file
+  /// throws a `PathNotFoundException` only when the input is actually read.
+  InputUtil(int day) : _path = _createInputPath(day);
 
   /// Reads the entire input contents as one String.
   /// This is useful for parsing the test input.
@@ -29,51 +29,39 @@ class InputUtil {
   /// final lines = input.getPerLine();
   /// ```
   InputUtil.fromMultiLineString(String input)
-      : _inputAsString = input,
+      : _path = null,
+        _inputAsString = input,
         _inputAsList = input.split('\n');
 
-  final String _inputAsString;
-  final List<String> _inputAsList;
+  /// The file to read, or `null` when built from a string.
+  final String? _path;
+
+  // Filled in on first use.
+  String? _inputAsString;
+  List<String>? _inputAsList;
 
   static String _createInputPath(int day) {
     final dayString = day.toString().padLeft(2, '0');
     return './input/aoc$dayString.txt';
   }
 
-  static String _readInputDay(int day) {
-    return _readInput(_createInputPath(day));
-  }
-
-  static String _readInput(String input) {
-    return File(input).readAsStringSync();
-  }
-
-  static List<String> _readInputDayAsList(int day) {
-    return _readInputAsList(_createInputPath(day));
-  }
-
-  static List<String> _readInputAsList(String input) {
-    return File(input).readAsLinesSync();
-  }
-
   /// Returns input as one String.
-  String get asString => _inputAsString;
+  String get asString => _inputAsString ??= File(_path!).readAsStringSync();
 
   /// Reads the entire input contents as lines of text.
-  List<String> getPerLine() => _inputAsList;
+  List<String> getPerLine() =>
+      _inputAsList ??= File(_path!).readAsLinesSync();
 
-  /// Intended to split the input on any run of spaces or newlines.
-  ///
-  /// Known issue: the pattern only splits where a whitespace character is
-  /// directly followed by a newline, so ordinary input comes back as one
-  /// string. Use `asString.split(RegExp(r'\s+'))` instead.
+  /// Splits the input on any run of spaces, tabs or newlines, ignoring
+  /// whitespace at the start and end. Empty input gives an empty list.
   List<String> getPerWhitespace() {
-    return _inputAsString.split(RegExp(r'\s\n'));
+    final trimmed = asString.trim();
+    return trimmed.isEmpty ? [] : trimmed.split(RegExp(r'\s+'));
   }
 
   /// Splits the input String by given pattern.
   List<String> getBy(String pattern) {
-    return _inputAsString.split(pattern);
+    return asString.split(pattern);
   }
 
   /// reads the input
