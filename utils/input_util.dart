@@ -1,8 +1,14 @@
 import 'dart:io';
 
-/// Automatically reads reads the contents of the input file for given `day`. \
-/// Note that file name and location must align.
+/// The puzzle input for one day, with helpers for splitting it up.
+///
+/// Reads `input/aocDD.txt`, where `DD` is the two digit day number. Tests
+/// use [InputUtil.fromMultiLineString] with the example from the puzzle.
 class InputUtil {
+  /// Reads `input/aocDD.txt` for [day] straight away.
+  ///
+  /// Known issue: this throws a `PathNotFoundException` when the file is
+  /// missing, even if a test is about to replace the input with an example.
   InputUtil(int day)
       : _inputAsString = _readInputDay(day),
         _inputAsList = _readInputDayAsList(day);
@@ -56,7 +62,11 @@ class InputUtil {
   /// Reads the entire input contents as lines of text.
   List<String> getPerLine() => _inputAsList;
 
-  /// Splits the input String by `whitespace` and `newline`.
+  /// Intended to split the input on any run of spaces or newlines.
+  ///
+  /// Known issue: the pattern only splits where a whitespace character is
+  /// directly followed by a newline, so ordinary input comes back as one
+  /// string. Use `asString.split(RegExp(r'\s+'))` instead.
   List<String> getPerWhitespace() {
     return _inputAsString.split(RegExp(r'\s\n'));
   }
@@ -88,11 +98,12 @@ class InputUtil {
     return allParagraphs;
   }
 
-  /// Accepts the
-  /// * input from input.getPerLine()
-  /// * a split character that will be used to split each line
-  /// * a function called for each split that returns something of type T
+  /// Turns lines into a grid of values.
   ///
+  /// Splits each of [lines] on [splitChars] and converts every piece with
+  /// [theFunc]. Use `''` as [splitChars] to make one cell per character, or
+  /// `' '` for space separated numbers. The result can be passed to
+  /// `Board(field: ...)`.
   List<List<T>> perLineToCells<T>(
     List<String> lines,
     String splitChars,

@@ -4,6 +4,8 @@
 
 This is a Starter project for [AdventOfCode](https://adventofcode.com/2024), written in `Dart`. Feel free to use it for your own adventures with the christmas-themed puzzles!
 
+See [TOOLS.md](TOOLS.md) for a list of every helper available to solutions: input parsing, boards, graph searches and more.
+
 ## How to use
 
 Feel free to fork this repository to use it as a starting point for your own solutions.
