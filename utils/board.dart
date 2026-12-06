@@ -1,6 +1,8 @@
 import 'package:meta/meta.dart';
 import 'package:quiver/iterables.dart';
 
+import 'index.dart';
+
 /// A game board (or playing field) with some helper classes
 /// Using model objects instead of Tuples
 
@@ -28,8 +30,14 @@ abstract class Coordinate {
 }
 
 /// Relative coordinate usually offset from some other location
-class AbsoluteCoordinate extends Coordinate {
+class AbsoluteCoordinate extends Coordinate
+    implements Comparable<AbsoluteCoordinate> {
   const AbsoluteCoordinate({required super.row, required super.col});
+
+  /// Returns offset that the passed in coorinate is from this coordinate
+  /// Add the calulated offset to this coordinate to get relativeTo
+  OffsetCoordinate offsetTo(AbsoluteCoordinate relativeTo) =>
+      OffsetCoordinate(row: relativeTo.row - row, col: relativeTo.col - col);
 
   @override
   // ignore: hash_and_equals
@@ -38,6 +46,16 @@ class AbsoluteCoordinate extends Coordinate {
       other.runtimeType == runtimeType &&
       other.row == row &&
       other.col == col;
+
+  /// row major order comparator
+  @override
+  int compareTo(AbsoluteCoordinate other) {
+    if (row < other.row) return -1;
+    if (row > other.row) return 1;
+    if (col < other.col) return 1;
+    if (col > other.col) return 1;
+    return 0;
+  }
 }
 
 /// Relative coordinate usually offset from some other location
@@ -57,7 +75,7 @@ class OffsetCoordinate extends Coordinate {
   OffsetCoordinate get invert => OffsetCoordinate(row: row * -1, col: col * -1);
 
   /// returns a coordinate resulting from this offset applied to the parameter
-  Coordinate absoluteFrom(AbsoluteCoordinate relativeTo) =>
+  AbsoluteCoordinate absoluteFrom(AbsoluteCoordinate relativeTo) =>
       AbsoluteCoordinate(row: relativeTo.row + row, col: relativeTo.col + col);
 }
 
@@ -87,19 +105,93 @@ class Transition<IT extends Coordinate, OT extends Coordinate> {
   }
 }
 
+/// a specialization of Transition primarily for readability
+/// consider non directed for == versus transition which is directed
+@immutable
+class CoordinatePair {
+  const CoordinatePair({required this.from, required this.to});
+  // relative or absolute originating square
+  final AbsoluteCoordinate from;
+  // relative or absolute target square
+  final AbsoluteCoordinate to;
+
+  // the offset from->to
+  // add the offset to from to get to
+  // convenience for the Absolute coordinate offset
+  OffsetCoordinate offset() {
+    return from.offsetTo(to);
+  }
+
+  // consider reveresed pairs as equivalent for ==
+  @override
+  bool operator ==(Object other) =>
+      other is CoordinatePair &&
+      other.runtimeType == runtimeType &&
+      ((other.from == from && other.to == to) ||
+          (other.from == to && other.to == from));
+
+  @override
+  int get hashCode => 'from:$from,to:$to'.hashCode;
+
+  @override
+  String toString() {
+    return '{ "from": $from , "to": $to}';
+  }
+}
+
 /// used for inbound relative transitions to a fixed square
 /// (-1,-2) => (3,4)   ===> originated from (2,2)
 ///
-class OffsetInboundTransition extends Transition<OffsetCoordinate, Coordinate> {
+class OffsetInboundTransition
+    extends Transition<OffsetCoordinate, AbsoluteCoordinate> {
   const OffsetInboundTransition({required super.from, required super.to});
+  @override
+  String toString() {
+    return '{ "relative": $from , "into": $to}';
+  }
 }
 
 /// used for oubound transitions relative from a square
 /// (3,4) => (-1,-2)  ===> ended on (2,2)
 ///
 class OffsetOutboundTransition
-    extends Transition<Coordinate, OffsetCoordinate> {
+    extends Transition<AbsoluteCoordinate, OffsetCoordinate> {
   const OffsetOutboundTransition({required super.from, required super.to});
+
+  OffsetOutboundTransition moveBy(
+    int count, {
+    int wrapWidth = 0,
+    int wrapHeight = 0,
+  }) {
+    var newRow = from.row + count * to.row;
+    var newCol = from.col + count * to.col;
+    if (wrapWidth > 0) {
+      if (newCol < 0) {
+        newCol = newCol + ((newCol.abs() ~/ wrapWidth) * wrapWidth) + wrapWidth;
+      }
+      if (newCol >= wrapWidth) newCol = newCol % wrapWidth;
+    }
+    if (wrapHeight > 0) {
+      if (newRow < 0) {
+        newRow =
+            newRow + ((newRow.abs() ~/ wrapHeight) * wrapHeight) + wrapHeight;
+      }
+      if (newRow >= wrapHeight) newRow = newRow % wrapHeight;
+    }
+
+    return OffsetOutboundTransition(
+      from: AbsoluteCoordinate(
+        row: newRow,
+        col: newCol,
+      ),
+      to: to,
+    );
+  }
+
+  @override
+  String toString() {
+    return '{ "from": $from , "relative": $to}';
+  }
 }
 
 /// an entry path and the relative exit paths for that entry
@@ -170,7 +262,7 @@ class StepCoordinate {
 }
 
 /// A callback that takes a [Coordinate]
-typedef VoidFieldCallback = void Function(Coordinate position);
+typedef VoidFieldCallback = void Function(AbsoluteCoordinate position);
 
 /// A helper class for easier work with 2D data.
 /// 1. expects a data structure to be in row major order
@@ -189,6 +281,16 @@ class Board<T> {
           field.length,
           (row) => List<T>.generate(field[0].length, (col) => field[row][col]),
         );
+
+  // build a board of a given size filled with a given value
+  factory Board.filled({
+    required int width,
+    required int height,
+    required T fill,
+  }) {
+    final fillField = List<List<T>>.filled(height, List<T>.filled(width, fill));
+    return Board<T>(field: fillField);
+  }
 
   final List<List<T>> board;
 
@@ -247,7 +349,7 @@ class Board<T> {
 
   /// Executes the given callback for the passed in positions.
   void forPositions(
-    Iterable<Coordinate> positions,
+    Iterable<AbsoluteCoordinate> positions,
     VoidFieldCallback callback,
   ) {
     for (final position in positions) {
@@ -260,10 +362,28 @@ class Board<T> {
       .expand((element) => element)
       .fold<int>(0, (acc, elem) => elem == searched ? acc + 1 : acc);
 
+  // Returns all the locations of a value
+  Iterable<AbsoluteCoordinate> positionsOf(T searched) {
+    final positions = List<List<AbsoluteCoordinate>>.generate(
+      boardHeight,
+      (row) => List<AbsoluteCoordinate>.generate(
+        boardWidth,
+        (col) => board[row][col] == searched
+            ? AbsoluteCoordinate(row: row, col: col)
+            : const AbsoluteCoordinate(row: -1, col: -1),
+      )..removeWhere(
+          (coordinate) =>
+              coordinate == const AbsoluteCoordinate(row: -1, col: -1),
+        ),
+    ).expand((i) => i);
+
+    return positions;
+  }
+
   /// Returns all adjacent cells to the given position.
   /// This does **NOT** include diagonal neighbours.
-  Iterable<Coordinate> adjacent(Coordinate target) {
-    return <Coordinate>{
+  Iterable<AbsoluteCoordinate> adjacent(Coordinate target) {
+    return <AbsoluteCoordinate>{
       AbsoluteCoordinate(row: target.row - 1, col: target.col),
       AbsoluteCoordinate(row: target.row, col: target.col + 1),
       AbsoluteCoordinate(row: target.row + 1, col: target.col),
@@ -278,10 +398,34 @@ class Board<T> {
       );
   }
 
-  /// Returns all positional neighbours of a point. This includes the adjacent
-  /// **AND** diagonal neighbours.
-  Iterable<Coordinate> neighbours(Coordinate target) {
-    return <Coordinate>{
+  /// Returns all adjacent of a point that have the searched value
+  /// This does **NOT** include diagonal neighbours.
+  Iterable<AbsoluteCoordinate> adjacentWhere(Coordinate target, T searched) {
+    return <AbsoluteCoordinate>{
+      AbsoluteCoordinate(row: target.row - 1, col: target.col),
+      AbsoluteCoordinate(row: target.row, col: target.col + 1),
+      AbsoluteCoordinate(row: target.row + 1, col: target.col),
+      AbsoluteCoordinate(row: target.row, col: target.col - 1),
+    }
+      ..removeWhere(
+        (position) {
+          return position.row < 0 ||
+              position.col < 0 ||
+              position.col >= boardWidth ||
+              position.row >= boardHeight;
+        },
+      )
+      ..removeWhere(
+        (position) {
+          return board[position.row][position.col] != searched;
+        },
+      );
+  }
+
+  /// Returns all positional neighbours of a point.
+  /// This includes the adjacent **AND** diagonal neighbours.
+  Iterable<AbsoluteCoordinate> neighbours(Coordinate target) {
+    return <AbsoluteCoordinate>{
       AbsoluteCoordinate(row: target.row - 1, col: target.col),
       AbsoluteCoordinate(row: target.row - 1, col: target.col + 1),
       AbsoluteCoordinate(row: target.row, col: target.col + 1),
@@ -296,6 +440,35 @@ class Board<T> {
               position.col < 0 ||
               position.col >= boardWidth ||
               position.row >= boardHeight;
+        },
+      );
+  }
+
+  /// Returns all positional neighbours of a point that have the searched value
+  /// This includes the adjacent **AND** diagonal neighbours.
+  Iterable<AbsoluteCoordinate> neighboursWhere(Coordinate target, T searched) {
+    //print('neighborsWhere ( target: $target, searched: $searched )');
+    return <AbsoluteCoordinate>{
+      AbsoluteCoordinate(row: target.row - 1, col: target.col),
+      AbsoluteCoordinate(row: target.row - 1, col: target.col + 1),
+      AbsoluteCoordinate(row: target.row, col: target.col + 1),
+      AbsoluteCoordinate(row: target.row + 1, col: target.col + 1),
+      AbsoluteCoordinate(row: target.row + 1, col: target.col),
+      AbsoluteCoordinate(row: target.row + 1, col: target.col - 1),
+      AbsoluteCoordinate(row: target.row, col: target.col - 1),
+      AbsoluteCoordinate(row: target.row - 1, col: target.col - 1),
+    }
+      ..removeWhere(
+        (position) {
+          return position.row < 0 ||
+              position.col < 0 ||
+              position.col >= boardWidth ||
+              position.row >= boardHeight;
+        },
+      )
+      ..removeWhere(
+        (position) {
+          return board[position.row][position.col] != searched;
         },
       );
   }
@@ -320,6 +493,38 @@ class Board<T> {
     }
     return result.toString();
   }
+
+  bool containsPosition(AbsoluteCoordinate proposedTarget) {
+    if (proposedTarget.row < 0 ||
+        proposedTarget.col < 0 ||
+        proposedTarget.row >= boardHeight ||
+        proposedTarget.col >= boardWidth) {
+      return false;
+    }
+    return true;
+  }
+
+  // return a list of locations for each value on the board
+  // can ignore a value like the empty position on a board Ex: ' ' or '.'
+  // kind of a global findPositionsOf()
+  Map<T, List<AbsoluteCoordinate>> positionsOfAll({T? ignoreValue}) {
+    final locations = <T, List<AbsoluteCoordinate>>{};
+    for (var row = 0; row < boardHeight; row++) {
+      for (var col = 0; col < boardWidth; col++) {
+        // what value is at this location in the board?
+        final locationValue = getValueAt(row: row, col: col);
+        if (ignoreValue == null || locationValue != ignoreValue) {
+          // if no entry already in return map then add the empty collection
+          if (!locations.containsKey(locationValue)) {
+            locations[locationValue] = <AbsoluteCoordinate>[];
+          }
+          // add this location to the location list for this value
+          locations[locationValue]!.add(AbsoluteCoordinate(row: row, col: col));
+        }
+      }
+    }
+    return locations;
+  }
 }
 
 /// Extension for [Board]s where `T` is of type [int].
@@ -330,10 +535,20 @@ extension IntegerBoard on Board<int> {
 
   /// Convenience method to create a Field from a single String, where the
   /// String is a "block" of integers.
-  static Board<int> fromString(String string) {
+  static Board<int> fromString(String string, {int? unparsableValue}) {
     final lines = string
         .split('\n')
-        .map((line) => line.trim().split('').map(int.parse).toList())
+        .map(
+          (line) => line
+              .trim()
+              .split('')
+              .map(
+                (e) => int.tryParse(e) != null
+                    ? int.parse(e)
+                    : (unparsableValue ?? int.parse(e)),
+              )
+              .toList(),
+        )
         .toList();
     return Board(field: lines);
   }
