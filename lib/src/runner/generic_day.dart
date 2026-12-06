@@ -1,4 +1,4 @@
-import 'package:aoc/src/input_util.dart';
+import 'package:aoc/src/runner/input_util.dart';
 import 'package:meta/meta.dart';
 import 'package:timing/timing.dart';
 
