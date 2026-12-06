@@ -1,16 +1,25 @@
 import 'package:meta/meta.dart';
 import 'package:quiver/iterables.dart';
 
-import 'index.dart';
 
-/// A game board (or playing field) with some helper classes
-/// Using model objects instead of Tuples
+// A 2D game board (or playing field) plus the coordinate and movement
+// classes used with it. Positions are (row, col) with row 0 at the top and
+// col 0 at the left.
 
-/// Represents a single fixed location on a [Board]
+/// A (row, col) pair. Base class for [AbsoluteCoordinate], a square on a
+/// [Board], and [OffsetCoordinate], a step or direction between squares.
+///
+/// Coordinates of different subclasses are never equal, even with the same
+/// row and col.
 @immutable
 abstract class Coordinate {
+  /// Creates a coordinate at [row], [col].
   const Coordinate({required this.row, required this.col});
+
+  /// Row index, counting down from 0 at the top.
   final int row;
+
+  /// Column index, counting right from 0 at the left.
   final int col;
 
   @override
@@ -29,13 +38,16 @@ abstract class Coordinate {
   }
 }
 
-/// Relative coordinate usually offset from some other location
+/// A specific square on a [Board].
 class AbsoluteCoordinate extends Coordinate
     implements Comparable<AbsoluteCoordinate> {
+  /// The square at [row], [col].
   const AbsoluteCoordinate({required super.row, required super.col});
 
-  /// Returns offset that the passed in coorinate is from this coordinate
-  /// Add the calulated offset to this coordinate to get relativeTo
+  /// The step from this square to [relativeTo].
+  ///
+  /// Applying the result to this square with
+  /// [OffsetCoordinate.absoluteFrom] gives back [relativeTo].
   OffsetCoordinate offsetTo(AbsoluteCoordinate relativeTo) =>
       OffsetCoordinate(row: relativeTo.row - row, col: relativeTo.col - col);
 
@@ -47,7 +59,10 @@ class AbsoluteCoordinate extends Coordinate
       other.row == row &&
       other.col == col;
 
-  /// row major order comparator
+  /// Orders squares top to bottom, then left to right.
+  ///
+  /// Known issue: squares in the same row with different columns always
+  /// compare as `1`, so sorting within a row is wrong.
   @override
   int compareTo(AbsoluteCoordinate other) {
     if (row < other.row) return -1;
@@ -58,8 +73,9 @@ class AbsoluteCoordinate extends Coordinate
   }
 }
 
-/// Relative coordinate usually offset from some other location
+/// A step or direction, such as `(-1, 0)` for up, rather than a square.
 class OffsetCoordinate extends Coordinate {
+  /// A step of [row] rows and [col] columns.
   const OffsetCoordinate({required super.row, required super.col});
 
   @override
@@ -70,23 +86,27 @@ class OffsetCoordinate extends Coordinate {
       other.row == row &&
       other.col == col;
 
-  /// what the offset looks like to the reciever of the offset
-  /// Only works because no diagonals
+  /// The opposite step, pointing back the way this one came.
   OffsetCoordinate get invert => OffsetCoordinate(row: row * -1, col: col * -1);
 
-  /// returns a coordinate resulting from this offset applied to the parameter
+  /// The square reached by taking this step from [relativeTo].
   AbsoluteCoordinate absoluteFrom(AbsoluteCoordinate relativeTo) =>
       AbsoluteCoordinate(row: relativeTo.row + row, col: relativeTo.col + col);
 }
 
-/// defines a transition into or out of a square
-/// Can be relative or absolute inbound
+/// A move into or out of a square: a [from] and a [to], each either an
+/// [AbsoluteCoordinate] or an [OffsetCoordinate].
+///
+/// Direction matters: swapping [from] and [to] gives a different transition.
 @immutable
 class Transition<IT extends Coordinate, OT extends Coordinate> {
+  /// A move from [from] to [to].
   const Transition({required this.from, required this.to});
-  // relative or absolute originating square
+
+  /// Where the move starts, as a square or as a step.
   final IT from;
-  // relative or absolute target square
+
+  /// Where the move ends, as a square or as a step.
   final OT to;
 
   @override
@@ -105,19 +125,21 @@ class Transition<IT extends Coordinate, OT extends Coordinate> {
   }
 }
 
-/// a specialization of Transition primarily for readability
-/// consider non directed for == versus transition which is directed
+/// Two squares where order does not matter: `(a, b)` equals `(b, a)`.
+///
+/// Useful for counting each pair of squares once, such as pairs of antennas.
 @immutable
 class CoordinatePair {
+  /// A pair of squares.
   const CoordinatePair({required this.from, required this.to});
-  // relative or absolute originating square
+
+  /// One square of the pair.
   final AbsoluteCoordinate from;
-  // relative or absolute target square
+
+  /// The other square of the pair.
   final AbsoluteCoordinate to;
 
-  // the offset from->to
-  // add the offset to from to get to
-  // convenience for the Absolute coordinate offset
+  /// The step from [from] to [to].
   OffsetCoordinate offset() {
     return from.offsetTo(to);
   }
@@ -139,11 +161,12 @@ class CoordinatePair {
   }
 }
 
-/// used for inbound relative transitions to a fixed square
-/// (-1,-2) => (3,4)   ===> originated from (2,2)
+/// Arriving at square [to] from the direction [from].
 ///
+/// `from: (-1, -2), to: (3, 4)` means the move came from square (2, 2).
 class OffsetInboundTransition
     extends Transition<OffsetCoordinate, AbsoluteCoordinate> {
+  /// Arriving at [to] from direction [from].
   const OffsetInboundTransition({required super.from, required super.to});
   @override
   String toString() {
@@ -151,13 +174,19 @@ class OffsetInboundTransition
   }
 }
 
-/// used for oubound transitions relative from a square
-/// (3,4) => (-1,-2)  ===> ended on (2,2)
+/// Standing on square [from] and heading in direction [to].
 ///
+/// `from: (3, 4), to: (-1, -2)` ends on square (2, 2) after one move. This is
+/// the usual way to track something walking a board, like a guard or robot.
 class OffsetOutboundTransition
     extends Transition<AbsoluteCoordinate, OffsetCoordinate> {
+  /// On square [from], heading in direction [to].
   const OffsetOutboundTransition({required super.from, required super.to});
 
+  /// Moves [count] steps in the current direction, keeping the direction.
+  ///
+  /// When [wrapWidth] or [wrapHeight] is greater than 0, moving off one edge
+  /// comes back on the opposite edge, as on a torus.
   OffsetOutboundTransition moveBy(
     int count, {
     int wrapWidth = 0,
@@ -203,16 +232,20 @@ class OffsetOutboundTransition
 ///
 @immutable
 class EntryExitsTransitionDef {
+  /// Entering from direction [from] leaves through each of [to].
   const EntryExitsTransitionDef({
     required this.type,
     required this.from,
     required this.to,
   });
-  // used for tracking and logging
+
+  /// A label used only for logging and debugging.
   final String type;
-  // the relative location of the entry into the square
+
+  /// The direction the move comes in from.
   final OffsetCoordinate from;
-  // the relative exit directions - a given entry can have multiple exiting
+
+  /// Every direction the move can leave by. A splitter has more than one.
   final List<OffsetCoordinate> to;
 
   @override
@@ -221,11 +254,18 @@ class EntryExitsTransitionDef {
   }
 }
 
-/// Holds all the entry paths for a single square and the exits for each
-/// Used to map possible exits for all possible entries
+/// How a kind of square redirects movement: for each way in, the ways out.
+///
+/// For example a `/` mirror turns a beam arriving from the left upward.
+/// Build one per symbol on the board and look moves up by symbol.
 class SquareTransitionDefs {
+  /// The rules for squares showing [symbol].
   const SquareTransitionDefs({required this.symbol, required this.allDefs});
+
+  /// The character on the board these rules apply to.
   final String symbol;
+
+  /// One entry per direction a move can arrive from.
   final List<EntryExitsTransitionDef> allDefs;
 
   @override
@@ -234,13 +274,18 @@ class SquareTransitionDefs {
   }
 }
 
-/// Used when we want to capture a position and an int like
-/// an increment or step number that it was created in
+/// A position together with a number, usually the step it was reached on.
+///
+/// Two values are equal only when both the position and [step] match.
 @immutable
 class StepCoordinate {
+  /// [location] reached at [step].
   const StepCoordinate({required this.step, required this.location});
 
+  /// The step number, depth or other counter for this position.
   final int step;
+
+  /// The position.
   final Coordinate location;
 
   @override
@@ -264,13 +309,21 @@ class StepCoordinate {
 /// A callback that takes a [Coordinate]
 typedef VoidFieldCallback = void Function(AbsoluteCoordinate position);
 
-/// A helper class for easier work with 2D data.
-/// 1. expects a data structure to be in row major order
-/// 1. expects to be rectangular with no missing entries
+/// A rectangular grid of values of type [T], stored as a list of rows.
 ///
-/// The board size is immutable
+/// * The data must be in row major order: `field[row][col]`.
+/// * Every row must be the same length.
+/// * The size cannot change after creation, but values can.
 ///
+/// Known issue: [boardWidth] returns the number of rows and [boardHeight]
+/// the number of columns. On boards that are not square, every method that
+/// uses them gets the wrong limits: [isOnboard], [containsPosition],
+/// [adjacent], [adjacentWhere], [neighbours], [neighboursWhere], [forEach],
+/// [positionsOf], [positionsOfAll] and [copy]. Some of these throw a
+/// [RangeError]. Square boards work correctly.
 class Board<T> {
+  /// Creates a board from rows of values, copying them so later changes to
+  /// [field] do not affect the board.
   Board({required List<List<T>> field})
       // Future: Validate all rows are same length
       : assert(field.isNotEmpty, 'Field must not be empty'),
@@ -282,7 +335,8 @@ class Board<T> {
           (row) => List<T>.generate(field[0].length, (col) => field[row][col]),
         );
 
-  // build a board of a given size filled with a given value
+  /// A board [width] columns wide and [height] rows tall, every square set
+  /// to [fill].
   factory Board.filled({
     required int width,
     required int height,
@@ -292,9 +346,13 @@ class Board<T> {
     return Board<T>(field: fillField);
   }
 
+  /// The squares, as `board[row][col]`.
   final List<List<T>> board;
 
+  /// Intended to be the number of columns. See the known issue on [Board].
   int get boardWidth => board.length;
+
+  /// Intended to be the number of rows. See the known issue on [Board].
   int get boardHeight => board[0].length;
 
   /// Returns the value at the given position.
@@ -318,7 +376,7 @@ class Board<T> {
         value: value,
       );
 
-  /// Returns whether the given position is inside of this field.
+  /// Whether [position] is a square on this board.
   bool isOnboard({required Coordinate position}) {
     return position.row >= 0 &&
         position.col >= 0 &&
@@ -362,7 +420,7 @@ class Board<T> {
       .expand((element) => element)
       .fold<int>(0, (acc, elem) => elem == searched ? acc + 1 : acc);
 
-  // Returns all the locations of a value
+  /// Every square holding [searched], top to bottom, left to right.
   Iterable<AbsoluteCoordinate> positionsOf(T searched) {
     final positions = List<List<AbsoluteCoordinate>>.generate(
       boardHeight,
@@ -494,6 +552,8 @@ class Board<T> {
     return result.toString();
   }
 
+  /// Whether [proposedTarget] is a square on this board. Same as
+  /// [isOnboard].
   bool containsPosition(AbsoluteCoordinate proposedTarget) {
     if (proposedTarget.row < 0 ||
         proposedTarget.col < 0 ||
@@ -504,9 +564,10 @@ class Board<T> {
     return true;
   }
 
-  // return a list of locations for each value on the board
-  // can ignore a value like the empty position on a board Ex: ' ' or '.'
-  // kind of a global findPositionsOf()
+  /// Every value on the board mapped to the squares that hold it.
+  ///
+  /// Pass [ignoreValue] to leave out a value, such as the `.` used for empty
+  /// squares. Useful for grouping antennas or other markers by type.
   Map<T, List<AbsoluteCoordinate>> positionsOfAll({T? ignoreValue}) {
     final locations = <T, List<AbsoluteCoordinate>>{};
     for (var row = 0; row < boardHeight; row++) {
@@ -529,12 +590,14 @@ class Board<T> {
 
 /// Extension for [Board]s where `T` is of type [int].
 extension IntegerBoard on Board<int> {
-  /// Increments the values of Position `row` and `col`.
+  /// Adds 1 to the value at [row], [col].
   dynamic increment({required int row, required int col}) =>
       setValueAt(row: row, col: col, value: getValueAt(row: row, col: col) + 1);
 
-  /// Convenience method to create a Field from a single String, where the
-  /// String is a "block" of integers.
+  /// Builds a board from lines of single digits, such as `"123\n456"`.
+  ///
+  /// Characters that are not digits become [unparsableValue]; without it
+  /// they throw a [FormatException]. Call as `IntegerBoard.fromString(...)`.
   static Board<int> fromString(String string, {int? unparsableValue}) {
     final lines = string
         .split('\n')
