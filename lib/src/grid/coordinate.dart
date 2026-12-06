@@ -27,7 +27,7 @@ abstract class Coordinate {
       other.col == col;
 
   @override
-  int get hashCode => 'row:$row,col:$col'.hashCode;
+  int get hashCode => Object.hash(row, col);
 
   @override
   String toString() {
@@ -113,7 +113,8 @@ class CoordinatePair {
           (other.from == to && other.to == from));
 
   @override
-  int get hashCode => 'from:$from,to:$to'.hashCode;
+  // Order does not matter, to agree with ==.
+  int get hashCode => Object.hashAllUnordered([from, to]);
 
   @override
   String toString() {
@@ -144,8 +145,7 @@ class StepCoordinate {
       other.step == step;
 
   @override
-  int get hashCode =>
-      'step:$step row:${location.row},col:${location.col}'.hashCode;
+  int get hashCode => Object.hash(step, location.row, location.col);
 
   @override
   String toString() {

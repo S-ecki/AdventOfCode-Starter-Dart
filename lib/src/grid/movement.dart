@@ -26,7 +26,7 @@ class Transition<IT extends Coordinate, OT extends Coordinate> {
       other.to == to;
 
   @override
-  int get hashCode => 'from:$from,to:$to'.hashCode;
+  int get hashCode => Object.hash(from, to);
 
   @override
   String toString() {
