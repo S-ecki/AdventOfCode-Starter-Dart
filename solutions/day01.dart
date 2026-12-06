@@ -1,4 +1,4 @@
-import '../utils/utils.dart';
+import 'package:aoc/aoc.dart';
 
 /// Every day should extend [GenericDay] to have access to the corresponding
 /// input and a common interface.

@@ -6,6 +6,8 @@ This is a Starter project for [AdventOfCode](https://adventofcode.com/2024), wri
 
 See [TOOLS.md](TOOLS.md) for a list of every helper available to solutions: input parsing, boards, graph searches and more.
 
+The helpers are a Dart package in `lib/`. Solutions and tests use them with `import 'package:aoc/aoc.dart';`.
+
 ## How to use
 
 Feel free to fork this repository to use it as a starting point for your own solutions.

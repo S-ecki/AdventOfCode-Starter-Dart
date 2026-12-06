@@ -1,6 +1,5 @@
-// Import the test package
+import 'package:aoc/aoc.dart';
 import 'package:test/test.dart';
-import '../utils/board.dart';
 
 /// Board tests
 /// Needs more tests

@@ -109,7 +109,7 @@ You can do so by deleting the file at $sessionTokenPath and restarting the gener
 
 String _dayTemplate(String dayNumber) {
   return '''
-import '../utils/utils.dart';
+import 'package:aoc/aoc.dart';
 
 class Day$dayNumber extends GenericDay {
   Day$dayNumber() : super(${int.parse(dayNumber)});
