@@ -54,6 +54,8 @@ Sections:
 
 ## Grids and boards
 
+All of these are also available on their own with `import 'package:aoc/grid.dart';`.
+
 ### `Board<T>`
 
 A rectangular grid stored as `board[row][col]`, with row 0 at the top. The size is fixed; values can change.
@@ -88,7 +90,7 @@ A rectangular grid stored as `board[row][col]`, with row 0 at the top. The size 
 | `OffsetOutboundTransition(from: square, to: direction)` | Something standing on a square facing a direction, like a guard. `moveBy(n, wrapWidth:, wrapHeight:)` walks it forward, optionally wrapping around the edges. |
 | `OffsetInboundTransition(from: direction, to: square)` | Arriving at a square from a direction. |
 | `Transition(from:, to:)` | A directed move between any two coordinates. |
-| `CoordinatePair(from:, to:)` | Two squares where order does not matter, for counting each pair once. `offset()` gives the step between them. |
+| `CoordinatePair(from:, to:)` | Two squares where order does not matter: `(a, b)` equals `(b, a)` and they count once in a `Set` or `Map`. `from` and `to` keep the order given, so `offset()` is the step from `from` to `to`. |
 | `SquareTransitionDefs` / `EntryExitsTransitionDef` | Rules for how a square redirects movement, such as a mirror turning a beam: for each way in, the ways out. |
 | `StepCoordinate(step:, location:)` | A position plus a step number, for recording when a square was reached. |
 

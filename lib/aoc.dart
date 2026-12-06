@@ -15,7 +15,7 @@ export 'package:quiver/core.dart';
 export 'package:quiver/iterables.dart';
 export 'package:quiver/strings.dart';
 
-export 'src/board.dart';
+export 'grid.dart';
 export 'src/generic_day.dart';
 export 'src/input_util.dart';
 export 'src/parse_util.dart';
