@@ -1,4 +1,4 @@
-import '../utils/index.dart';
+import '../utils/utils.dart';
 
 /// Every day should extend [GenericDay] to have access to the corresponding
 /// input and a common interface.

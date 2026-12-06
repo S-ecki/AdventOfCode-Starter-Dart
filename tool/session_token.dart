@@ -2,8 +2,13 @@ import 'dart:io';
 
 import 'package:quiver/strings.dart';
 
+/// Where the adventofcode.com session cookie is saved between runs.
+///
+/// Delete this file when the token expires to be asked for a new one.
 const sessionTokenPath = '.dart_tool/aoc/.session_token';
 
+/// Returns the saved adventofcode.com session token, asking for one in the
+/// terminal and saving it to [sessionTokenPath] the first time.
 String getSessionToken() {
   final sessionToken = _readSessionToken();
   if (sessionToken != null) {

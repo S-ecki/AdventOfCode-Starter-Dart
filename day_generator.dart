@@ -3,8 +3,17 @@ import 'dart:io';
 
 import 'tool/session_token.dart';
 
-/// Small Program to be used to generate files and boilerplate for a given day.\
-/// Call with `dart run day_generator.dart <day>`
+/// Creates the files for a new puzzle day.
+///
+/// Run `dart run day_generator.dart <day>`, or leave out the day to be asked
+/// for it. This:
+/// * creates `solutions/dayDD.dart` from a template extending `GenericDay`,
+/// * creates `test/dayDD_test.dart` with slots for the examples and answers,
+/// * adds the new day to `solutions/index.dart`,
+/// * downloads your puzzle input to `input/aocDD.txt`.
+///
+/// The year is set by the `year` constant below and must be changed each
+/// year. Downloading needs your session token; see `getSessionToken`.
 void main(List<String?> args) async {
   const year = '2024';
   final session = getSessionToken();
@@ -100,7 +109,7 @@ You can do so by deleting the file at $sessionTokenPath and restarting the gener
 
 String _dayTemplate(String dayNumber) {
   return '''
-import '../utils/index.dart';
+import '../utils/utils.dart';
 
 class Day$dayNumber extends GenericDay {
   Day$dayNumber() : super(${int.parse(dayNumber)});
