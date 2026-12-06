@@ -193,4 +193,88 @@ void main() {
       expect(board.getValueAt(row: 1, col: 1), equals(12));
     });
   });
+
+  group('Boards that are not square', () {
+    // 2 rows, 3 columns
+    Board<String> wide() => Board<String>(
+          field: [
+            ['a', 'b', 'c'],
+            ['d', 'e', 'f'],
+          ],
+        );
+
+    test('report width as columns and height as rows', () {
+      final board = wide();
+      expect(board.boardWidth, 3);
+      expect(board.boardHeight, 2);
+    });
+
+    test('know which squares are on the board', () {
+      final board = wide();
+      const inside = AbsoluteCoordinate(row: 1, col: 2);
+      const belowBottom = AbsoluteCoordinate(row: 2, col: 0);
+      expect(board.isOnboard(position: inside), isTrue);
+      expect(board.containsPosition(inside), isTrue);
+      expect(board.isOnboard(position: belowBottom), isFalse);
+      expect(board.containsPosition(belowBottom), isFalse);
+    });
+
+    test('find neighbours in every column', () {
+      final board = wide();
+      expect(
+        board.adjacent(const AbsoluteCoordinate(row: 0, col: 1)),
+        unorderedEquals(const [
+          AbsoluteCoordinate(row: 0, col: 0),
+          AbsoluteCoordinate(row: 0, col: 2),
+          AbsoluteCoordinate(row: 1, col: 1),
+        ]),
+      );
+      expect(
+        board.neighbours(const AbsoluteCoordinate(row: 1, col: 2)),
+        hasLength(3),
+      );
+    });
+
+    test('visit, find, group and copy every square', () {
+      final board = wide();
+      var visited = 0;
+      board.forEach((_) => visited++);
+      expect(visited, 6);
+      expect(
+        board.positionsOf('f'),
+        [const AbsoluteCoordinate(row: 1, col: 2)],
+      );
+      expect(board.positionsOfAll().length, 6);
+      expect(board.copy().toString(), board.toString());
+    });
+
+    test('Board.filled makes width columns and height rows', () {
+      final board = Board.filled(width: 4, height: 2, fill: 0);
+      expect(board.boardWidth, 4);
+      expect(board.boardHeight, 2);
+      expect(board.getRow(0).length, 4);
+    });
+  });
+
+  group('AbsoluteCoordinate.compareTo', () {
+    test('sorts top to bottom, then left to right', () {
+      final squares = [
+        const AbsoluteCoordinate(row: 1, col: 0),
+        const AbsoluteCoordinate(row: 0, col: 2),
+        const AbsoluteCoordinate(row: 0, col: 0),
+        const AbsoluteCoordinate(row: 0, col: 1),
+      ]..sort();
+      expect(squares, const [
+        AbsoluteCoordinate(row: 0, col: 0),
+        AbsoluteCoordinate(row: 0, col: 1),
+        AbsoluteCoordinate(row: 0, col: 2),
+        AbsoluteCoordinate(row: 1, col: 0),
+      ]);
+    });
+
+    test('returns 0 for the same square', () {
+      const square = AbsoluteCoordinate(row: 3, col: 4);
+      expect(square.compareTo(const AbsoluteCoordinate(row: 3, col: 4)), 0);
+    });
+  });
 }

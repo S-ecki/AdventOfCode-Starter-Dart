@@ -60,16 +60,10 @@ class AbsoluteCoordinate extends Coordinate
       other.col == col;
 
   /// Orders squares top to bottom, then left to right.
-  ///
-  /// Known issue: squares in the same row with different columns always
-  /// compare as `1`, so sorting within a row is wrong.
   @override
   int compareTo(AbsoluteCoordinate other) {
-    if (row < other.row) return -1;
-    if (row > other.row) return 1;
-    if (col < other.col) return 1;
-    if (col > other.col) return 1;
-    return 0;
+    if (row != other.row) return row.compareTo(other.row);
+    return col.compareTo(other.col);
   }
 }
 
@@ -314,13 +308,7 @@ typedef VoidFieldCallback = void Function(AbsoluteCoordinate position);
 /// * The data must be in row major order: `field[row][col]`.
 /// * Every row must be the same length.
 /// * The size cannot change after creation, but values can.
-///
-/// Known issue: [boardWidth] returns the number of rows and [boardHeight]
-/// the number of columns. On boards that are not square, every method that
-/// uses them gets the wrong limits: [isOnboard], [containsPosition],
-/// [adjacent], [adjacentWhere], [neighbours], [neighboursWhere], [forEach],
-/// [positionsOf], [positionsOfAll] and [copy]. Some of these throw a
-/// [RangeError]. Square boards work correctly.
+/// * Boards do not have to be square.
 class Board<T> {
   /// Creates a board from rows of values, copying them so later changes to
   /// [field] do not affect the board.
@@ -349,11 +337,11 @@ class Board<T> {
   /// The squares, as `board[row][col]`.
   final List<List<T>> board;
 
-  /// Intended to be the number of columns. See the known issue on [Board].
-  int get boardWidth => board.length;
+  /// The number of columns.
+  int get boardWidth => board[0].length;
 
-  /// Intended to be the number of rows. See the known issue on [Board].
-  int get boardHeight => board[0].length;
+  /// The number of rows.
+  int get boardHeight => board.length;
 
   /// Returns the value at the given position.
   T getValueAtPosition({required Coordinate position}) {
