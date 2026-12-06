@@ -1,10 +1,18 @@
 name: aoc
 version: 1.0.0
+publish_to: none
 
 environment:
-  sdk: ">=3.0.0 <4.0.0"
+  sdk: ^3.12.0
 dependencies:
   collection: ^1.19.1
+  # Graph searches (BFS, Dijkstra, A*, longest path, cliques).
+  # Pinned to the commit that merged freemansoft/fs-dart-tools#1.
+  fs_graphs:
+    git:
+      url: https://github.com/freemansoft/fs-dart-tools.git
+      path: packages/graphs
+      ref: d0326742cfebecaa74edbabe01dc1e9b23325a25
   meta: ^1.16.0
   quiver: ^3.2.2
   test: ^1.24.9

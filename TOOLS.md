@@ -6,7 +6,7 @@ Everything you can use when solving a puzzle, grouped by the kind of problem it 
 import '../utils/utils.dart';
 ```
 
-That brings in this repo's helpers, `GenericDay`, [`package:collection`](https://pub.dev/packages/collection) and parts of [`package:quiver`](https://pub.dev/packages/quiver). Graph searches come from [`fs_graphs`](#graphs-and-shortest-paths) and [`package:graphs`](https://pub.dev/packages/graphs), which need to be added to `pubspec.yaml` first.
+That brings in this repo's helpers, `GenericDay`, [`package:collection`](https://pub.dev/packages/collection), the graph searches in [`fs_graphs`](#graphs-and-shortest-paths) and parts of [`package:quiver`](https://pub.dev/packages/quiver). The few extra algorithms in [`package:graphs`](#from-packagegraphs) need one more step.
 
 Sections:
 
@@ -96,7 +96,7 @@ A rectangular grid stored as `board[row][col]`, with row 0 at the top. The size 
 
 ### Searches in `fs_graphs`
 
-From [fs-dart-tools](https://github.com/freemansoft/fs-dart-tools/tree/main/packages/graphs). Import with `import 'package:fs_graphs/fs_graphs.dart';`.
+From [fs-dart-tools](https://github.com/freemansoft/fs-dart-tools/tree/main/packages/graphs), included through `utils.dart`. It is a git dependency in `pubspec.yaml`, pinned to a commit; change the `ref` there to pick up newer versions.
 
 None of these need a graph object. Each takes an `edges` function that returns a node's neighbors, so a grid, a `(position, facing)` state, or a `Map` of connections can all be searched directly. Weighted searches take `(neighbor, cost)` records.
 
@@ -134,6 +134,8 @@ Only needed when a puzzle gives an explicit list of connections and a plain `Map
 | `GraphNode(id:, data:)` | A node identified by a string id. |
 
 ### From `package:graphs`
+
+Already downloaded because `fs_graphs` depends on it. To use it, add `graphs: ^2.3.2` under `dependencies` in `pubspec.yaml` and `import 'package:graphs/graphs.dart';` in the solution.
 
 | Tool | Use it for |
 | --- | --- |
