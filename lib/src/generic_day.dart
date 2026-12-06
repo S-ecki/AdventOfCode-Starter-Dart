@@ -1,7 +1,6 @@
+import 'package:aoc/src/input_util.dart';
 import 'package:meta/meta.dart';
 import 'package:timing/timing.dart';
-
-import '../utils/input_util.dart';
 
 /// A solver for one part of a puzzle.
 typedef SolveFunction = int Function();

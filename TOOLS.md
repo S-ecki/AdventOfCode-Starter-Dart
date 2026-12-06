@@ -1,9 +1,9 @@
 # Tools available for Advent of Code solutions
 
-Everything you can use when solving a puzzle, grouped by the kind of problem it helps with. Each solution gets most of it from one import:
+Everything you can use when solving a puzzle, grouped by the kind of problem it helps with. The helpers live in `lib/src/` and each solution and test gets most of it from one import:
 
 ```dart
-import '../utils/utils.dart';
+import 'package:aoc/aoc.dart';
 ```
 
 That brings in this repo's helpers, `GenericDay`, [`package:collection`](https://pub.dev/packages/collection), the graph searches in [`fs_graphs`](#graphs-and-shortest-paths) and parts of [`package:quiver`](https://pub.dev/packages/quiver). The few extra algorithms in [`package:graphs`](#from-packagegraphs) need one more step.
@@ -96,7 +96,7 @@ A rectangular grid stored as `board[row][col]`, with row 0 at the top. The size 
 
 ### Searches in `fs_graphs`
 
-From [fs-dart-tools](https://github.com/freemansoft/fs-dart-tools/tree/main/packages/graphs), included through `utils.dart`. It is a git dependency in `pubspec.yaml`, pinned to a commit; change the `ref` there to pick up newer versions.
+From [fs-dart-tools](https://github.com/freemansoft/fs-dart-tools/tree/main/packages/graphs), included through `package:aoc/aoc.dart`. It is a git dependency in `pubspec.yaml`, pinned to a commit; change the `ref` there to pick up newer versions.
 
 None of these need a graph object. Each takes an `edges` function that returns a node's neighbors, so a grid, a `(position, facing)` state, or a `Map` of connections can all be searched directly. Weighted searches take `(neighbor, cost)` records.
 
@@ -146,7 +146,7 @@ Already downloaded because `fs_graphs` depends on it. To use it, add `graphs: ^2
 
 ## Lists, maps and strings
 
-From `package:collection`, via `utils.dart`:
+From `package:collection`, via `package:aoc/aoc.dart`:
 
 | Tool | What it does |
 | --- | --- |
@@ -162,7 +162,7 @@ From `package:collection`, via `utils.dart`:
 | `binarySearch`, `lowerBound` | Search a sorted list. |
 | `ListEquality`, `DeepCollectionEquality` | Compare lists and nested collections by value. |
 
-From `package:quiver`, via `utils.dart`:
+From `package:quiver`, via `package:aoc/aoc.dart`:
 
 | Tool | What it does |
 | --- | --- |

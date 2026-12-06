@@ -1,7 +1,8 @@
 // ignore_for_file: avoid_function_literals_in_foreach_calls
 
+import 'package:aoc/aoc.dart';
+
 import 'solutions/index.dart';
-import 'tool/generic_day.dart';
 
 /// List holding all the solution classes.
 final days = <GenericDay>[
