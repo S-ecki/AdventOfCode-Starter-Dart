@@ -1,7 +1,6 @@
 import 'package:meta/meta.dart';
 import 'package:quiver/iterables.dart';
 
-import 'index.dart';
 
 /// A game board (or playing field) with some helper classes
 /// Using model objects instead of Tuples
